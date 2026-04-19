@@ -5,17 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>CargaPro</title>
 
-<!-- Chart.js -->
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
 <link rel="manifest" href="manifest.json">
 
 <style>
-
-/* RESET */
-* {
-    box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 body {
     margin: 0;
@@ -24,7 +18,6 @@ body {
     color: #e5e7eb;
 }
 
-/* HEADER RESPONSIVO */
 header {
     background: linear-gradient(90deg, #2563eb, #1e40af);
     padding: 18px;
@@ -33,7 +26,6 @@ header {
     font-weight: bold;
 }
 
-/* CONTAINER */
 .container {
     width: 100%;
     max-width: 1100px;
@@ -41,7 +33,6 @@ header {
     padding: 10px;
 }
 
-/* CARD */
 .card {
     background: #020617;
     border-radius: 18px;
@@ -55,25 +46,18 @@ h2 {
     font-size: clamp(18px, 3vw, 22px);
 }
 
-/* INPUT GRID RESPONSIVO */
 .input-group {
     display: grid;
     grid-template-columns: 1fr;
     gap: 10px;
 }
 
-/* TABLET */
 @media (min-width: 600px) {
-    .input-group {
-        grid-template-columns: 1fr 1fr;
-    }
+    .input-group { grid-template-columns: 1fr 1fr; }
 }
 
-/* NOTEBOOK / PC */
 @media (min-width: 900px) {
-    .input-group {
-        grid-template-columns: 1fr 1fr 1fr;
-    }
+    .input-group { grid-template-columns: 1fr 1fr 1fr; }
 }
 
 input, select {
@@ -86,17 +70,6 @@ input, select {
     width: 100%;
 }
 
-/* REMOVE SETAS NUMBER */
-input[type=number]::-webkit-inner-spin-button,
-input[type=number]::-webkit-outer-spin-button {
-    -webkit-appearance: none;
-    margin: 0;
-}
-
-input[type=number] {
-    -moz-appearance: textfield;
-}
-
 button {
     padding: 12px;
     border-radius: 10px;
@@ -105,63 +78,33 @@ button {
     color: white;
     font-weight: bold;
     cursor: pointer;
-    font-size: clamp(14px, 2vw, 16px);
 }
 
-button:hover {
-    transform: scale(1.02);
-}
+button:hover { transform: scale(1.02); }
 
-.small-btn {
-    padding: 6px 10px;
-    font-size: 12px;
-    margin: 2px;
-}
-
-.delete {
-    background: #dc2626;
-}
-
-.edit {
-    background: #f59e0b;
-}
-
-.exercise-title {
+.workout-title {
     margin-top: 25px;
     font-size: clamp(16px, 2.5vw, 20px);
     color: #93c5fd;
 }
 
-/* TABLE RESPONSIVA */
-.table-wrapper {
-    overflow-x: auto;
-    width: 100%;
-}
-
-table {
-    width: 100%;
-    border-collapse: collapse;
-    margin-top: 10px;
-    min-width: 600px;
-}
-
-th {
-    background: #1e293b;
-    padding: 10px;
-    font-size: clamp(12px, 2vw, 14px);
-}
-
-td {
-    padding: 10px;
+.exercise-row {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr 1fr;
+    gap: 8px;
+    padding: 8px;
     border-top: 1px solid #1e293b;
-    font-size: clamp(12px, 2vw, 14px);
 }
 
-/* GRÁFICO RESPONSIVO */
+.exercise-header {
+    font-weight: bold;
+    background: #1e293b;
+    border-radius: 8px;
+}
+
 canvas {
     margin-top: 20px;
-    width: 100% !important;
-    height: 300px !important; /* altura fixa para evitar crescimento infinito */
+    height: 300px !important;
 }
 
 </style>
@@ -194,19 +137,19 @@ canvas {
 
 <input type="number" id="reps" placeholder="Repetições">
 
-<button onclick="saveWorkout()">Salvar</button>
+<button onclick="saveWorkout()">Salvar Exercício</button>
 
 </div>
 
 </div>
 
 <div class="card">
-<h2>Histórico</h2>
+<h2>Histórico por Treino</h2>
 <div id="history"></div>
 </div>
 
 <div class="card">
-<h2>Gráfico de Evolução</h2>
+<h2>Gráfico de Evolução (Últimos Registros)</h2>
 <canvas id="chart"></canvas>
 </div>
 
@@ -256,31 +199,6 @@ function clearInputs() {
     document.getElementById("reps").value = "";
 }
 
-function deleteWorkout(id) {
-
-    let workouts = JSON.parse(localStorage.getItem("cargapro")) || [];
-
-    workouts = workouts.filter(w => w.id !== id);
-
-    localStorage.setItem("cargapro", JSON.stringify(workouts));
-
-    loadHistory();
-}
-
-function editWorkout(id) {
-
-    let workouts = JSON.parse(localStorage.getItem("cargapro")) || [];
-
-    const item = workouts.find(w => w.id === id);
-
-    document.getElementById("exercise").value = item.exercise;
-    document.getElementById("weight").value = item.weight;
-    document.getElementById("sets").value = item.sets;
-    document.getElementById("reps").value = item.reps;
-
-    deleteWorkout(id);
-}
-
 function loadHistory() {
 
     let workouts = JSON.parse(localStorage.getItem("cargapro")) || [];
@@ -288,10 +206,14 @@ function loadHistory() {
     let grouped = {};
 
     workouts.forEach(w => {
-        if (!grouped[w.exercise]) {
-            grouped[w.exercise] = [];
+
+        let key = w.workoutType + " - " + w.date;
+
+        if (!grouped[key]) {
+            grouped[key] = [];
         }
-        grouped[w.exercise].push(w);
+
+        grouped[key].push(w);
     });
 
     let html = "";
@@ -299,50 +221,41 @@ function loadHistory() {
     let labels = [];
     let data = [];
 
-    for (let exercise in grouped) {
+    Object.keys(grouped).reverse().forEach(key => {
 
-        html += `<div class="exercise-title">${exercise}</div>`;
+        html += `<div class="workout-title">Treino ${key}</div>`;
 
         html += `
-        <div class="table-wrapper">
-        <table>
-        <tr>
-            <th>Treino</th>
-            <th>Data</th>
-            <th>Carga</th>
-            <th>Séries</th>
-            <th>Reps</th>
-            <th>Ações</th>
-        </tr>`;
+        <div class="exercise-row exercise-header">
+            <div>Exercício</div>
+            <div>Kg</div>
+            <div>Séries</div>
+            <div>Reps</div>
+        </div>`;
 
-        grouped[exercise].forEach(w => {
+        grouped[key].forEach(w => {
+
+            html += `
+            <div class="exercise-row">
+                <div>${w.exercise}</div>
+                <div>${w.weight}</div>
+                <div>${w.sets || '-'}</div>
+                <div>${w.reps || '-'}</div>
+            </div>`;
 
             if (w.weight && !isNaN(w.weight)) {
-                labels.push(w.date);
+                labels.push(w.exercise);
                 data.push(Number(w.weight));
             }
 
-            html += `
-            <tr>
-                <td>${w.workoutType}</td>
-                <td>${w.date}</td>
-                <td>${w.weight}kg</td>
-                <td>${w.sets || '-'} </td>
-                <td>${w.reps || '-'} </td>
-                <td>
-                    <button class="small-btn edit" onclick="editWorkout(${w.id})">Editar</button>
-                    <button class="small-btn delete" onclick="deleteWorkout(${w.id})">Excluir</button>
-                </td>
-            </tr>`;
         });
 
-        html += `</table></div>`;
-    }
+    });
 
     document.getElementById("history").innerHTML = html;
 
     if (labels.length > 0) {
-        drawChart(labels, data);
+        drawChart(labels.slice(-10), data.slice(-10));
     }
 }
 
@@ -357,7 +270,7 @@ function drawChart(labels, data) {
         data: {
             labels: labels,
             datasets: [{
-                label: 'Carga (kg)',
+                label: 'Carga recente (kg)',
                 data: data,
                 tension: 0.3
             }]
@@ -371,7 +284,6 @@ function drawChart(labels, data) {
 
 loadHistory();
 
-// PWA Service Worker
 if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js');
 }
